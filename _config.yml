@@ -1,0 +1,2 @@
+# Keep build scripts off the public site.
+exclude: [scripts, .github]

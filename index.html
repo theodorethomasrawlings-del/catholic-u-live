@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catholic U Live</title>
+<meta name="claude:search" content="Catholic U Live is a mobile scoreboard app for Catholic University Cardinals athletics in cardinal red and black. Browse upcoming games and results across sports, open game sheets with box scores and plays, and view rosters, player pages and team schedules. Styled like an ESPN-style live scores app.">
+<meta name="description" content="Every Catholic U game, live. Scores, box scores, play-by-play, rosters.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Catholic U Live">
+<meta name="theme-color" content="#4a0b14">
+<meta property="og:title" content="Catholic U Live">
+<meta property="og:description" content="Every Catholic U game, live.">
+<meta property="og:image" content="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{
+  --bg:#100b0c; --card:#1c1416; --card2:#271b1e; --line:#3d2a2e; --text:#f5f1f2; --dim:#b8a4a8;
+  --purple:#a6192e; --purple2:#ff5468; --live:#e5212d; --win:#3ecf6e; --chip:#271b1e;
+  --chipOn:#f3f1f5; --chipOnText:#100b0c; --gold:#ff6b7a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#a6192e,#4a0b14);
+  padding:env(safe-area-inset-top) 0 0;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:8px;padding:8px 14px 6px}
+.top img{width:24px;height:24px}
+.top h1{font-size:18px;margin:0;font-weight:800;letter-spacing:-.3px;flex:1}
+.top h1 small{display:none}
+.chips{display:flex;gap:5px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;background:var(--chip);color:var(--text);border:0;border-radius:14px;padding:5px 11px;
+  font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--chipOn);color:var(--chipOnText)}
+.chip .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--live);margin-right:5px;vertical-align:1px;animation:p 1.4s infinite}
+main{padding:2px 10px calc(70px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+.sec{font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin:12px 4px 5px;display:flex;justify-content:space-between}
+.sec.live{color:var(--live)}
+.g{background:var(--card);border-radius:11px;padding:8px 11px;margin-bottom:6px;cursor:pointer}
+.g:active{opacity:.8}
+.gh{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--dim);margin-bottom:3px}
+.gh .sp{font-weight:700;color:#ff6b7a;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh .st{font-weight:700;color:var(--text);white-space:nowrap}
+.st.live{color:var(--live)}
+.st.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--live);margin-right:5px;vertical-align:1px;animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.25}}
+.row{display:flex;align-items:center;gap:8px;padding:2px 0;font-size:14px}
+.row img{width:20px;height:20px;object-fit:contain;flex:0 0 auto}
+.row .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.row .rec{color:var(--dim);font-size:11px;font-weight:500;margin-left:5px}
+.row .sc{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
+.row.lose .nm,.row.lose .sc{color:var(--dim)}
+.row .sc{position:relative;margin-right:12px}
+.row.win .sc::after{content:"\25C0";font-size:9px;position:absolute;left:100%;margin-left:3px;top:50%;transform:translateY(-50%)}
+.ft{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--dim);margin-top:4px;
+  border-top:1px solid var(--line);padding-top:5px}
+.ft span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl{font-weight:800;margin-right:6px}
+.wl.W{color:var(--win)} .wl.L{color:#ff6b6b} .wl.T{color:var(--dim)}
+.meet .ev{font-weight:700;font-size:14px;margin:1px 0}
+.meet .sub{color:var(--dim);font-size:12px}
+.empty{color:var(--dim);text-align:center;padding:40px 0}
+.upd{color:var(--dim);font-size:11px;text-align:center;margin-top:18px}
+.more{display:block;width:100%;background:var(--card);border:0;border-radius:11px;padding:9px;color:#ff6b7a;font-size:13px;font-weight:700;cursor:pointer}
+
+/* bottom nav */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:rgba(18,16,20,.96);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;background:none;border:0;padding:6px 0 5px;color:var(--dim);font-size:10px;font-weight:700;cursor:pointer}
+nav.tabs button svg{display:block;margin:0 auto 2px;width:20px;height:20px}
+nav.tabs button.on{color:var(--text)}
+
+/* teams grid */
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tc{background:var(--card);border-radius:11px;padding:10px;cursor:pointer;min-width:0}
+.tc b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc span{color:var(--dim);font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* overlay pages (game, team, player) */
+.page{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;display:none;
+  padding-bottom:calc(30px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.page.open{display:block}
+.ph{position:sticky;top:0;z-index:3;background:rgba(74,11,20,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  padding:env(safe-area-inset-top) 0 0;border-bottom:1px solid var(--line)}
+.ph .bar{display:flex;align-items:center;gap:8px;padding:6px 10px}
+.ph .bar .t{flex:1;font-weight:700;font-size:13px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{background:var(--chip);border:0;border-radius:14px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.inner{max-width:720px;margin:0 auto;padding:0 10px}
+
+/* game header */
+.gs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(64px,auto) auto minmax(0,1fr);align-items:center;padding:10px 0 4px;gap:4px}
+.gs .tm{text-align:center;min-width:0}
+.gs .tm img{width:40px;height:40px;object-fit:contain}
+.gs .tm .n{font-size:12px;font-weight:700;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gs .tm .r{font-size:11px;color:var(--dim)}
+.gs .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;min-width:40px;text-align:center}
+.gs .big.lose{color:var(--dim)}
+.gs .mid{text-align:center;min-width:64px;max-width:110px}
+.gs .mid .st{font-size:13px}
+.gs .mid .ctx{font-size:11px;color:var(--dim);margin-top:3px}
+.ls{width:100%;border-collapse:collapse;margin:2px 0 6px;font-variant-numeric:tabular-nums}
+.ls th,.ls td{padding:3px 4px;text-align:center;font-size:12px;border-bottom:1px solid var(--line)}
+.ls th{color:var(--dim);font-size:11px;font-weight:600}
+.ls td:first-child,.ls th:first-child{text-align:left;font-weight:700}
+.ls td.tot{font-weight:800}
+.acts{display:flex;gap:5px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.acts::-webkit-scrollbar{display:none}
+.acts a,.acts button{flex:0 0 auto;background:var(--chip);border:0;border-radius:14px;padding:5px 11px;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer;white-space:nowrap}
+.acts .hot{background:var(--purple2)}
+.acts .red{background:var(--live)}
+.seg{display:flex;background:var(--card);border-radius:9px;padding:2px;margin:4px 0 8px}
+.seg button{flex:1;min-width:0;background:none;border:0;border-radius:7px;padding:6px 4px;font-size:12px;font-weight:700;color:var(--dim);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg button.on{background:var(--card2);color:var(--text)}
+.box{overflow-x:auto;margin-bottom:8px;background:var(--card);border-radius:11px}
+.box h4{margin:0;padding:7px 10px 3px;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.4px}
+.box table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.box th,.box td{padding:4px 6px;font-size:12px;text-align:center;white-space:nowrap;border-top:1px solid var(--line)}
+.box th{font-size:11px;color:var(--dim);font-weight:600;border-top:0}
+.box td.p,.box th.p{text-align:left;position:sticky;left:0;z-index:1;background:var(--card);min-width:112px;max-width:132px;overflow:hidden;text-overflow:ellipsis;box-shadow:1px 0 0 var(--line)}
+.box td.p{font-weight:600;cursor:pointer}
+.box td.p .u{color:var(--dim);font-size:11px;margin-right:4px;font-weight:500}
+.box td.p img{width:18px;height:18px;border-radius:50%;object-fit:cover;object-position:top;vertical-align:middle;margin-right:5px;background:var(--card2)}
+.box tr.tot td{font-weight:800}
+.box tr.grp td{font-size:10px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.4px;padding:5px 6px 3px;background:var(--card2)}
+.box tr.grp td.p{background:var(--card2)}
+.box td.hi{color:var(--gold);font-weight:800}
+.tb{background:var(--card);border-radius:11px;padding:4px 11px 8px;margin-bottom:8px}
+.tbr{padding:5px 0;border-top:1px solid var(--line)}
+.tbr:first-child{border-top:0}
+.tbr .l{display:flex;justify-content:space-between;font-size:12px;font-variant-numeric:tabular-nums}
+.tbr .l b{font-weight:800}
+.tbr .l span{color:var(--dim);font-size:12px}
+.bars{display:flex;gap:3px;margin-top:4px;height:4px}
+.bars i{display:block;border-radius:3px;background:var(--dim)}
+.bars i.hc{background:var(--purple2)}
+.pl{background:var(--card);border-radius:11px;overflow:hidden;margin-bottom:8px}
+.pl .per{padding:6px 11px;font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;background:var(--card2)}
+.pp{display:flex;gap:8px;padding:6px 11px;border-top:1px solid var(--line);font-size:12px;align-items:flex-start;line-height:1.35}
+.pp .clk{color:var(--dim);font-variant-numeric:tabular-nums;min-width:34px;font-size:11px;padding-top:1px}
+.pp .tx{flex:1}
+.pp .sc{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pp.score{background:rgba(166,25,46,.16)}
+.pp.score .tx{font-weight:600}
+.pp .bug{width:3px;align-self:stretch;border-radius:2px;flex:0 0 auto}
+.pp.new{animation:flash 1.2s}
+@keyframes flash{0%{background:rgba(229,33,45,.35)}100%{background:transparent}}
+.feedseg{margin:8px 0 2px}
+/* summary: court, leaders, shot chart */
+.crt{background:var(--card);border-radius:11px;padding:8px;margin-bottom:8px}
+.crt svg{display:block;width:100%;height:auto}
+.crt .cap{font-size:12px;text-align:center;padding:6px 4px 2px;line-height:1.35}
+.crt .cap b{display:block;font-size:13px}
+.crt .run{color:var(--gold);font-weight:800;font-size:12px;text-align:center;padding-top:4px}
+.crt h4,.ldrs h4{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:2px 4px 6px}
+.lg{display:flex;justify-content:center;gap:14px;font-size:11px;color:var(--dim);padding-top:6px}
+.lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.ldrs{background:var(--card);border-radius:11px;padding:8px 8px 2px;margin-bottom:8px}
+.lr{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--line)}
+.lr .c{font-size:11px;color:var(--dim);font-weight:700;text-transform:uppercase;text-align:center}
+.lp{display:flex;align-items:center;gap:7px;min-width:0}
+.lp.r{flex-direction:row-reverse;text-align:right}
+.lp .hs{width:38px;height:38px;border-radius:50%;background:var(--card2) center/cover;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--dim)}
+.lp .v{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.lp .nm{font-size:11px;line-height:1.2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lp .nm span{color:var(--dim)}
+@keyframes ping{0%{r:1.4;opacity:1}100%{r:5;opacity:0}}
+.ping{animation:ping 1.4s infinite}
+.note{color:var(--dim);font-size:12px;text-align:center;padding:14px 8px}
+.replay{display:flex;align-items:center;gap:8px;background:rgba(229,33,45,.14);border:1px solid rgba(229,33,45,.4);border-radius:11px;padding:6px 10px;margin:2px 0 6px;font-size:12px}
+.replay b{color:var(--live)}
+.replay .sp{flex:1}
+
+/* team page */
+.th{display:flex;align-items:center;gap:10px;padding:10px 2px 4px}
+.th img{width:40px;height:40px}
+.th h2{margin:0;font-size:18px;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th .rec{color:var(--dim);font-size:12px;margin-top:1px}
+.igb{display:inline-flex;align-items:center;gap:5px;background:linear-gradient(45deg,#f09433,#dc2743,#bc1888);border-radius:14px;padding:5px 10px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;flex:0 0 auto}
+.igb svg{width:13px;height:13px}
+.sched .srow{display:flex;align-items:center;gap:8px;padding:7px 11px;border-top:1px solid var(--line);cursor:pointer;font-size:13px}
+.sched .srow:first-child{border-top:0}
+.sched .srow .dt{color:var(--dim);font-size:11px;min-width:44px}
+.sched .srow img{width:18px;height:18px;object-fit:contain}
+.sched .srow .o{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.sched .srow .rs{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.sched .srow .rs.up{color:var(--dim);font-weight:500}
+.rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.rp{background:var(--card);border-radius:10px;overflow:hidden;cursor:pointer;position:relative;min-width:0}
+.rp .im{aspect-ratio:4/5;background:#271b1e center top/cover no-repeat}
+.rp .num{position:absolute;top:4px;left:6px;font-weight:800;font-size:15px;text-shadow:0 1px 5px rgba(0,0,0,.85)}
+.rp .ig{position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:6px;background:linear-gradient(45deg,#f09433,#dc2743,#bc1888);display:flex;align-items:center;justify-content:center}
+.rp .ig svg{width:12px;height:12px}
+.rp .inf{padding:5px 7px 7px}
+.rp .inf b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp .inf span{display:block;color:var(--dim);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ldr{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.ld{background:var(--card);border-radius:11px;padding:8px;display:flex;gap:8px;align-items:center;cursor:pointer}
+.ld img{width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:top;background:var(--card2);flex:0 0 auto}
+.ld .k{font-size:10px;color:var(--dim);font-weight:700;text-transform:uppercase}
+.ld .v{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.ld .w{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ld>div{min-width:0}
+
+/* player page */
+.pv{display:flex;gap:12px;padding:10px 2px 8px;align-items:flex-end}
+.pv .im{width:100px;aspect-ratio:4/5;border-radius:10px;background:#271b1e center top/cover no-repeat;flex:0 0 auto}
+.pv .nn{font-size:22px;font-weight:800;color:#ff6b7a;line-height:1}
+.pv h2{margin:3px 0;font-size:20px;letter-spacing:-.3px;line-height:1.1}
+.pv .m{color:var(--dim);font-size:12px;line-height:1.45}
+.bio{background:var(--card);border-radius:11px;padding:2px 11px;margin-bottom:8px}
+.bio div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.bio b{text-align:right;font-weight:600}
+.bio div:first-child{border-top:0}
+.bio span{color:var(--dim)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}
+.tile{background:var(--card);border-radius:9px;padding:7px 2px;text-align:center;min-width:0}
+.tile b{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.tile span{font-size:9px;color:var(--dim);font-weight:700;text-transform:uppercase;white-space:nowrap}
+.igbig{display:flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(45deg,#f09433,#dc2743,#bc1888);border-radius:11px;padding:9px;font-size:14px;font-weight:800;text-decoration:none;margin-bottom:8px}
+.igbig svg{width:17px;height:17px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#f3f1f5;color:#100b0c;padding:9px 14px;border-radius:20px;font-size:13px;font-weight:700;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <img src="https://catholicathletics.com/images/logos/site/site.png" alt="">
+    <h1>Catholic U Live<small>Every Catholic U game, live</small></h1>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+<main id="main"><div class="empty">Loading…</div></main>
+
+<nav class="tabs">
+  <button id="tScores" class="on" onclick="setTab('scores')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 4v16"/></svg>Scores</button>
+  <button id="tTeams" onclick="setTab('teams')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c3 .2 5.5 2.4 5.5 5.8"/></svg>Rosters</button>
+</nav>
+
+<div class="page" id="game"></div>
+<div class="page" id="team"></div>
+<div class="page" id="player"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SITE = "https://catholicathletics.com";
+const IMG = (u,w) => u ? `https://images.sidearmdev.com/crop?url=${encodeURIComponent(u)}&width=${w}&height=${Math.round(w*1.25)}&type=webp` : "";
+const HC_LOGO = "https://catholicathletics.com/images/logos/site/site.png";
+const IG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="#fff" stroke="none"/></svg>';
+
+// key stats per sport: [group, column, label, rank by average?]
+const LEAD = {
+  mbb: [["Players","Points","PPG",1],["Players","TotalRebounds","RPG",1],["Players","Assists","APG",1],["Players","Steals","STL",0]],
+  wbb: [["Players","Points","PPG",1],["Players","TotalRebounds","RPG",1],["Players","Assists","APG",1],["Players","Steals","STL",0]],
+  mhock: [["Skaters","Points","PTS",0],["Skaters","Goals","G",0],["Skaters","Assists","A",0],["Goalies","Saves","SV",0]],
+  whock: [["Skaters","Points","PTS",0],["Skaters","Goals","G",0],["Skaters","Assists","A",0],["Goalies","Saves","SV",0]],
+  vb: [["Players","Kills","K",0],["Players","Assists","AST",0],["Players","Digs","DIG",0],["Players","ServiceAces","ACE",0]],
+  msoc: [["Players","Goals","G",0],["Players","Assists","A",0],["Players","Shots","SH",0],["Goalkeepers","Saves","SV",0]],
+  wsoc: [["Players","Goals","G",0],["Players","Assists","A",0],["Players","Shots","SH",0],["Goalkeepers","Saves","SV",0]],
+  fh: [["Players","Goals","G",0],["Players","Assists","A",0],["Players","Shots","SH",0],["Goalkeepers","Saves","SV",0]],
+  fb: [["Passing","PassYards","PASS YDS",0],["Rushing","RushingNetYards","RUSH YDS",0],["Receiving","ReceivingYards","REC YDS",0],["Tackling","TotalTackles","TKL",0]],
+};
+const SHORT = {msoc:"M Soccer",mcross:"M Cross Country",wcross:"W Cross Country",mrow:"M Rowing",wrow:"W Rowing",rugby:"Rugby",mlax:"M Lacrosse",mten:"M Tennis",wten:"W Tennis",mswim:"M Swimming",wswim:"W Swimming",swim:"Swimming",mvb:"M Volleyball",fh:"Field Hockey",fb:"Football",mbb:"M Basketball",wbb:"W Basketball",cross:"Cross Country",mgolf:"M Golf",wgolf:"W Golf",wsoc:"W Soccer",mtrack:"M Track",wtrack:"W Track",vb:"Volleyball",wrestling:"Wrestling",wwrestling:"W Wrestling",gym:"Gymnastics",sb:"Softball",wlax:"W Lacrosse",base:"Baseball"};
+const ORDER = ["mbb","wbb","fb","vb","msoc","wrestling","wwrestling","wsoc","fh","sb","base","mlax","wlax","mten","wten","mswim","wswim","swim","gym","mtrack","wtrack","cross","mgolf","wgolf","mcross","wcross","mrow","wrow","rugby"];
+
+const allIds = () => [...ORDER.filter(id => SPORTS[id]), ...Object.keys(SPORTS).filter(id => !ORDER.includes(id)).sort((a,b) => SPORTS[a].title.localeCompare(SPORTS[b].title))];
+let G = [], SPORTS = {}, ROSTERS = {}, SEASON = null, built = "";
+let sport = "all", tab = "scores", showAllResults = false;
+const live = {};      // game id -> normalized live/box model
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $ = id => document.getElementById(id);
+
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),1800)}
+
+// ---------- data ----------
+let jpN = 0;
+function jsonp(url, ms = 12000){
+  return new Promise((res, rej) => {
+    const cb = "_hc" + (++jpN) + "_" + Date.now();
+    const s = document.createElement("script");
+    const done = (v, err) => { clearTimeout(t); delete window[cb]; s.remove(); err ? rej(err) : res(v); };
+    const t = setTimeout(() => done(null, new Error("timeout")), ms);
+    window[cb] = v => done(v);
+    s.onerror = () => done(null, new Error("load"));
+    s.src = url + (url.includes("?") ? "&" : "?") + "callback=" + cb + "&_=" + Math.floor(Date.now()/10000);
+    document.head.appendChild(s);
+  });
+}
+const boxUrl = id => `${SITE}/api/livestats?game_id=${id}&detail=full`;
+async function loadBox(g){
+  // 1) the school's real-time feed for in-progress games, 2) the game archive
+  if (g.src && g.src.k === "sa" && inWindow(g)) {
+    try {
+      const r = await fetch(`https://sidearmstats.com/${g.src.f}/${g.src.s}/game.json?detail=full&_=${Date.now()}`);
+      const d = await r.json();
+      if (d && d.Game && sameGame(d.Game, g)) return d;
+    } catch (_) {}
+  }
+  const d = await jsonp(boxUrl(g.id)).catch(() => null);
+  return d && d.Game ? d : null;
+}
+function sameGame(gm, g){
+  const [m, d, y] = (gm.Date || "").split("/").map(Number);
+  const gd = new Date(g.d);
+  if (!(y === gd.getFullYear() && m === gd.getMonth()+1 && d === gd.getDate())) return false;
+  const names = ((gm.HomeTeam.Name||"")+" "+(gm.VisitingTeam.Name||"")+" "+gm.HomeTeam.Id+" "+gm.VisitingTeam.Id).toLowerCase();
+  return /\bcatholic\b|\bcua\b|\bcath\b/.test(names);
+}
+
+// ---------- time ----------
+const startMs = g => Date.parse(g.u || g.d);
+function inWindow(g){ const s = startMs(g), n = Date.now(); return !g.res && n > s - 20*60e3 && n < s + 5*3600e3; }
+const dayKey = d => { const x = new Date(d); return x.getFullYear()*10000 + (x.getMonth()+1)*100 + x.getDate(); };
+const fmtDay = d => new Date(d).toLocaleDateString("en-US", {weekday:"short", month:"short", day:"numeric"});
+const fmtShort = d => new Date(d).toLocaleDateString("en-US", {month:"numeric", day:"numeric"});
+function when(g){
+  const today = dayKey(new Date()), k = dayKey(g.d);
+  const day = k === today ? "Today" : k === dayKey(new Date(Date.now()+864e5)) ? "Tomorrow" : fmtDay(g.d);
+  if (g.tbd || g.all || !g.t) return day + (g.tbd ? " · TBA" : "");
+  return day + " · " + g.t;
+}
+const timeOnly = g => g.tbd ? "TBA" : g.all || !g.t ? "All day" : g.t;
+const clock = s => s < 0 ? "" : Math.floor(s/60) + ":" + String(s%60).padStart(2,"0");
+// hockey plays come in as time elapsed; show time left so they match the scoreboard
+const pclock = p => openGame && /hock/.test(openGame.sp) && p.ClockSeconds >= 0 ? clock(Math.max(0, (p.Period > 3 ? 300 : 1200) - p.ClockSeconds)) : clock(p.ClockSeconds);
+
+// ---------- game model ----------
+function hcSide(gm, g){
+  const h = gm.HomeTeam, v = gm.VisitingTeam;
+  const isHC = t => /\bcatholic\b/i.test(t.Name||"") || /^(CUA|CATH|CATHOLIC|CU)$/i.test(t.Id||"");
+  if (isHC(h)) return "HomeTeam";
+  if (isHC(v)) return "VisitingTeam";
+  return g && g.ha === "H" ? "HomeTeam" : "VisitingTeam";
+}
+function periodName(gm, p){
+  const R = gm.Rules || {}, reg = gm.PeriodsRegulation || 2, nm = R.PeriodName || "Period";
+  if (p > reg && R.ShowExtraPeriodsAsOT !== false && !/Set|Inning/i.test(nm)) return (p - reg > 1 ? (p-reg) : "") + "OT";
+  const ord = ["","1st","2nd","3rd","4th","5th","6th","7th","8th","9th"][p] || p + "th";
+  return ord + " " + nm;
+}
+function statusOf(gm){
+  if (gm.IsComplete) {
+    const reg = gm.PeriodsRegulation || 2, p = gm.Period || 0, nm = (gm.Rules||{}).PeriodName || "";
+    return {txt: p > reg && !/Set/i.test(nm) ? "Final/" + (p-reg > 1 ? (p-reg) : "") + "OT" : "Final", live:false};
+  }
+  if (!gm.HasStarted) return {txt:"Pregame", live:false};
+  const c = clock(gm.ClockSeconds);
+  return {txt: periodName(gm, gm.Period) + (c && c !== "0:00" ? " " + c : (c === "0:00" ? " End" : "")), live:true};
+}
+
+// ---------- boot ----------
+async function boot(){
+  const [s, sp, r] = await Promise.all([
+    fetch("data/schedule.json").then(r=>r.json()),
+    fetch("data/sports.json").then(r=>r.json()),
+    fetch("data/rosters.json").then(r=>r.json()),
+  ]);
+  G = s.games; built = s.built; ROSTERS = r;
+  sp.forEach(x => SPORTS[x.id] = x);
+  render();
+  pollLive();
+  setInterval(pollLive, 20000);
+  setInterval(pollOpen, 7000);
+  setInterval(() => { if (tab === "scores") render(); }, 60000);
+  route();
+  try { navigator.serviceWorker && navigator.serviceWorker.register("sw.js"); } catch(_) {}
+}
+function loadSeason(){ return SEASON ? Promise.resolve(SEASON) : fetch("data/season.json").then(r=>r.json()).then(d => SEASON = d); }
+
+function keep(g, d){
+  const old = live[g.id];
+  if (!d) return;
+  if (old && (old.Plays||[]).length > (d.Plays||[]).length && !d.Game.IsComplete) return;   // older copy from the CDN, ignore it
+  live[g.id] = d;
+}
+async function pollOpen(){
+  // the game you're looking at refreshes every 7 seconds
+  const g = openGame;
+  if (!g || replay || !inWindow(g) || document.hidden) return;
+  keep(g, await loadBox(g));
+  if (openGame === g) refreshGame();
+}
+async function pollLive(){
+  const win = G.filter(g => inWindow(g) && SPORTS[g.sp] && SPORTS[g.sp].h2h);
+  await Promise.all(win.map(async g => {
+    keep(g, await loadBox(g));
+  }));
+  if (win.length && tab === "scores") render();
+  if (openGame && win.some(g => g.id === openGame.id)) refreshGame();
+}
+
+// ---------- feed ----------
+function record(sid){
+  let w=0,l=0,t=0;
+  G.forEach(g => { if (g.sp===sid && !g.ex) { if (g.res==="W") w++; else if (g.res==="L") l++; else if (g.res==="T") t++; } });
+  return w+l+t ? `${w}-${l}${t?"-"+t:""}` : "";
+}
+function isLive(g){ const d = live[g.id]; return d && d.Game.HasStarted && !d.Game.IsComplete; }
+
+function chips(){
+  const present = allIds();
+  const anyLive = id => G.some(g => (id==="all"||g.sp===id) && isLive(g));
+  $("chips").innerHTML = ["all", ...present].map(id =>
+    `<button class="chip${sport===id?" on":""}" onclick="pick('${id}')">${anyLive(id)?'<span class="dot"></span>':""}${id==="all"?"All sports":esc(SHORT[id]||SPORTS[id].title)}</button>`).join("");
+}
+function pick(id){ if (tab === "teams" && id !== "all") return openTeam(id); sport = id; showAllResults = false; render(); scrollTo(0,0); }
+
+function card(g){
+  const S = SPORTS[g.sp] || {}, d = live[g.id];
+  const spLine = `<span class="sp">${esc(SHORT[g.sp]||S.title)}${g.ex?" · Exhibition":g.conf?" · Conf":""}${g.tour?" · "+esc(g.tour.title||g.tour):""}</span>`;
+  if (!S.h2h || g.res === "N") {
+    const st = g.res ? "Final" : timeOnly(g);
+    return `<div class="g meet" onclick="openLink('${g.id}')"><div class="gh">${spLine}<span class="st">${esc(st)}</span></div>
+      <div class="ev">${esc(g.opp)}</div><div class="sub">${esc(g.loc||"")}${g.note?" · "+esc(g.note):""}</div>
+      ${g.stats?`<div class="ft"><span>Results & live timing</span><span>›</span></div>`:""}</div>`;
+  }
+  let us = g.us, them = g.them, st = g.res ? "Final" : timeOnly(g), liveNow = false, rec = "";
+  if (d) {
+    const side = hcSide(d.Game, g), o = side === "HomeTeam" ? "VisitingTeam" : "HomeTeam";
+    if (d.Game.HasStarted) { us = d.Game[side].Score; them = d.Game[o].Score; const s = statusOf(d.Game); st = s.txt; liveNow = s.live; }
+  }
+  if (g.res && g.ls && g.ls.p.some(x => /OT/i.test(x))) st = "Final/OT";
+  const done = g.res || (d && d.Game.IsComplete);
+  const hasScore = us != null && us !== "" && (done || liveNow);
+  const win = hasScore && +us > +them, lose = hasScore && +us < +them;
+  const hcRow = `<div class="row ${done?(win?"win":lose?"lose":""):""}"><img src="${HC_LOGO}" alt=""><span class="nm">Catholic<span class="rec">${esc(record(g.sp))}</span></span>${hasScore?`<span class="sc">${esc(us)}</span>`:""}</div>`;
+  const opRow = `<div class="row ${done?(lose?"win":win?"lose":""):""}"><img src="${esc(g.logo||"")}" alt="" onerror="this.style.visibility='hidden'"><span class="nm">${g.ha==="A"?"@ ":g.ha==="N"?"vs ":""}${esc(g.opp)}</span>${hasScore?`<span class="sc">${esc(them)}</span>`:""}</div>`;
+  const rows = g.ha === "H" ? opRow + hcRow : hcRow + opRow;
+  const ftL = liveNow ? "Live stats · tap to follow" : done ? (g.res?`<span class="wl ${g.res}">${g.res}</span>`:"") + (g.box ? "Box score · Play-by-play" : "") : esc(g.loc||"");
+  const ftR = g.tv ? esc(g.tv) : g.video ? "Watch" : "";
+  return `<div class="g" onclick="openGameId(${g.id})"><div class="gh">${spLine}<span class="st${liveNow?" live":""}">${esc(st)}</span></div>
+    ${rows}<div class="ft"><span>${ftL}</span><span>${ftR}</span></div></div>`;
+}
+
+let feed = "up";   // always opens on Upcoming
+function setFeed(v){ feed = v; showAllResults = false; render(); scrollTo(0,0); }
+function byDay(games){
+  // date headers so long lists are easy to scan
+  let h = "", cur = null;
+  const today = dayKey(new Date()), tmr = dayKey(new Date(Date.now()+864e5));
+  games.forEach(g => {
+    const k = dayKey(g.d);
+    if (k !== cur) { cur = k; h += `<div class="sec"><span>${k===today?"Today":k===tmr?"Tomorrow":esc(fmtDay(g.d))}</span></div>`; }
+    h += card(g);
+  });
+  return h;
+}
+function render(){
+  chips();
+  $("chips").style.display = "";
+  if (tab === "teams") return renderTeams();
+  const list = G.filter(g => sport === "all" || g.sp === sport);
+  const today = dayKey(new Date());
+  const liveG = list.filter(isLive);
+  const up = list.filter(g => !isLive(g) && !g.res && dayKey(g.d) >= today);
+  const recent = list.filter(g => !isLive(g) && (g.res || dayKey(g.d) < today)).reverse();
+  const cap = showAllResults ? 1e9 : 25;
+  let h = sport !== "all" ? `<button class="more" style="margin:0 0 8px" onclick="openTeam('${sport}')">${esc(SHORT[sport]||SPORTS[sport].title)} roster & stats ›</button>` : "";
+  h += `<div class="seg feedseg"><button class="${feed==="up"?"on":""}" onclick="setFeed('up')">Upcoming</button><button class="${feed==="res"?"on":""}" onclick="setFeed('res')">Results${sport!=="all"&&record(sport)?" · "+esc(record(sport)):""}</button></div>`;
+  if (liveG.length) h += `<div class="sec live"><span>● Live now</span></div>` + liveG.map(card).join("");
+  const shown = (feed === "up" ? up : recent).slice(0, cap), total = (feed === "up" ? up : recent).length;
+  if (shown.length) h += byDay(shown);
+  else h += `<div class="empty">${feed === "up" ? "Nothing scheduled yet." : "No results yet."}</div>`;
+  if (total > shown.length) h += `<button class="more" onclick="showAllResults=true;render()">Show all ${total}</button>`;
+  h += `<div class="upd">Live from Catholic's official stats. Scores refresh every 20 seconds.</div>`;
+  $("main").innerHTML = h;
+}
+
+function renderTeams(){
+  const ids = allIds();
+  $("main").innerHTML = `<div class="sec"><span>Pick a team for its roster</span></div><div class="tg">` + ids.map(id => {
+    const nxt = G.find(g => g.sp === id && !g.res && startMs(g) > Date.now() - 3*3600e3);
+    return `<div class="tc" onclick="openTeam('${id}')"><b>${esc(SPORTS[id].title)}</b><span>${record(id)?record(id)+" · ":""}${(ROSTERS[id]||[]).length} athletes</span>
+      ${nxt?`<span style="display:block;margin-top:4px">Next: ${esc(fmtShort(nxt.d))} ${nxt.ha==="A"?"@":"vs"} ${esc(nxt.opp)}</span>`:""}</div>`;
+  }).join("") + `</div>`;
+}
+function setTab(t){ tab = t; $("tScores").classList.toggle("on", t==="scores"); $("tTeams").classList.toggle("on", t==="teams"); if (t==="teams") sport="all"; render(); scrollTo(0,0); }
+
+function openLink(id){ const g = G.find(x => x.id == id); if (g && (g.stats || g.story)) window.open(g.stats || g.story, "_blank"); else toast("Results post after the event"); }
+
+// ---------- pages / routing ----------
+const stack = [];
+function show(id){ document.querySelectorAll(".page").forEach(p => p.classList.toggle("open", p.id === id)); document.body.style.overflow = id ? "hidden" : ""; }
+function push(hash){ if (location.hash !== hash) history.pushState(null, "", hash); }
+function closePage(){ if (history.length > 1 && stack.length) history.back(); else { history.replaceState(null,"",location.pathname); route(); } }
+window.addEventListener("popstate", route);
+function route(){
+  const h = location.hash.slice(1), [k, a, b] = h.split("/");
+  stack.length = 0;
+  if (k === "g" && a) { stack.push(1); return openGameId(+a, true); }
+  if (k === "t" && a) { stack.push(1); return openTeam(a, true); }
+  if (k === "p" && a) { stack.push(1); return openPlayer(a, decodeURIComponent(b||""), true); }
+  stopReplay(); openGame = null; show(null);
+}
+function bar(title, extra=""){ return `<div class="ph"><div class="bar"><button class="ib" onclick="closePage()">‹ Back</button><div class="t">${esc(title)}</div>${extra||'<span style="width:60px"></span>'}</div></div>`; }
+
+// ---------- game page ----------
+let openGame = null, gview = "box", gteam = "hc", replay = null;
+async function openGameId(id, fromRoute){
+  const g = G.find(x => x.id === id);
+  if (!g) return;
+  if (!fromRoute) { push("#g/" + id); stack.push(1); }
+  stopReplay();
+  openGame = g; gview = "sum"; gteam = "hc";
+  show("game");
+  $("game").scrollTop = 0;
+  const fetchIt = SPORTS[g.sp].h2h && !live[g.id] && (g.res || inWindow(g) || startMs(g) < Date.now());
+  drawGame(fetchIt);
+  if (fetchIt) {
+    keep(g, await loadBox(g));
+    if (openGame === g) drawGame();
+  }
+}
+async function refreshGame(){ if (openGame && !replay) drawGame(); }
+
+function shareGame(){
+  const g = openGame, url = location.origin + location.pathname + "#g/" + g.id;
+  const text = `Catholic ${SHORT[g.sp]||""} ${g.ha==="A"?"at":"vs"} ${g.opp}`;
+  if (navigator.share) navigator.share({title: text, text, url}).catch(()=>{});
+  else navigator.clipboard.writeText(url).then(()=>toast("Link copied"));
+}
+
+function drawGame(loading){
+  const g = openGame, d = live[g.id], S = SPORTS[g.sp];
+  let h = bar(S.title + (g.ha==="A"?" at ":" vs ") + g.opp, `<button class="ib" onclick="shareGame()">Share</button>`);
+  h += `<div class="inner">`;
+  if (!d) {
+    h += headerFromSchedule(g);
+    h += actions(g, null);
+    h += `<div class="note">${loading ? "Loading game…" : g.res ? "Box score not posted for this one." : "Live stats start here at tip, puck drop or first serve. Box score, play-by-play and team stats update every 20 seconds."}</div>`;
+    if (g.src && g.src.k === "sb" && !g.res) h += `<div class="note">This game's stats come from StatBroadcast. Full box score here after the final.</div>`;
+    $("game").innerHTML = h + `</div>`;
+    return;
+  }
+  const gm = d.Game, side = hcSide(gm, g), oside = side === "HomeTeam" ? "VisitingTeam" : "HomeTeam";
+  const rp = replay && replay.id === g.id ? replay : null;
+  const view = rp ? replayModel(d, rp) : null;
+  h += header(gm, g, view);
+  if (rp) h += `<div class="replay"><b>● REPLAY</b><span class="sp">Showing the game as fans saw it live</span><button class="ib" onclick="replaySpeed()">${rp.speed}x</button><button class="ib" onclick="stopReplay(true)">Stop</button></div>`;
+  h += actions(g, d);
+  const hasSum = d.Leaders && Object.keys(d.Leaders).length;
+  const v = rp ? "plays" : (gview === "sum" && !hasSum ? "box" : gview);
+  h += `<div class="seg">${[...(hasSum?["sum"]:[]),"box","plays","team"].map(k => `<button class="${v===k?"on":""}" onclick="setGView('${k}')">${{sum:"Summary",box:"Box Score",plays:"Plays",team:"Team"}[k]}</button>`).join("")}</div>`;
+  if (v === "sum") h += sumView(d, side, g);
+  else if (v === "box") h += boxView(d, side, oside, g);
+  else if (v === "plays") h += playsView(d, side, g, rp);
+  else h += teamView(d, side, oside);
+  $("game").innerHTML = h + `</div>`;
+}
+function setGView(k){ if (replay) stopReplay(); gview = k; drawGame(); }
+
+function headerFromSchedule(g){
+  const us = g.us, them = g.them, has = g.res && us != null && us !== "";
+  const hc = {n:"Catholic", logo:HC_LOGO, s:us, r:record(g.sp)}, op = {n:g.opp, logo:g.logo, s:them, r:""};
+  const [L, R] = g.ha === "H" ? [op, hc] : [hc, op];
+  const st = g.res ? esc("Final") : esc(when(g)).replace(" · ", "<br>");
+  return `<div class="gs">${tm(L)}<div class="big">${has?esc(L.s):""}</div><div class="mid"><div class="st">${st}</div><div class="ctx">${esc(g.loc||"")}</div></div><div class="big">${has?esc(R.s):""}</div>${tm(R)}</div>`;
+}
+const tm = t => `<div class="tm"><img src="${esc(t.logo||"")}" alt="" onerror="this.style.visibility='hidden'"><div class="n">${esc(t.n)}</div><div class="r">${esc(t.r||"")}</div></div>`;
+function teamName(gm, side, g){ const isHC = side === hcSide(gm, g); return isHC ? "Catholic" : (g.opp || gm[side].Name); }
+
+function header(gm, g, view){
+  const hs = view ? view.hs : gm.HomeTeam.Score, vs = view ? view.vs : gm.VisitingTeam.Score;
+  const st = view ? {txt: view.st, live:true} : statusOf(gm);
+  const hcS = hcSide(gm, g);
+  const T = side => ({n: teamName(gm, side, g), logo: side === hcS ? HC_LOGO : (g.logo || gm[side].Logo), r: String(gm[side].CurrentRecord || "").split(",")[0]});
+  const L = T("VisitingTeam"), R = T("HomeTeam");
+  const lose = (a, b) => (st.live ? "" : (+a < +b ? " lose" : ""));
+  let h = `<div class="gs">${tm(L)}<div class="big${lose(vs,hs)}">${gm.HasStarted||view?esc(vs):""}</div><div class="mid"><div class="st${st.live?" live":""}">${esc(st.txt)}</div><div class="ctx">${esc(view?"":(gm.HasStarted&&!gm.IsComplete?gm.Context||"":""))}</div></div><div class="big${lose(hs,vs)}">${gm.HasStarted||view?esc(hs):""}</div>${tm(R)}</div>`;
+  // line score
+  const hp = view ? view.hp : (gm.HomeTeam.PeriodScores||[]), vp = view ? view.vp : (gm.VisitingTeam.PeriodScores||[]);
+  const n = Math.max(hp.length, vp.length);
+  if (n) {
+    const lab = i => { const reg = gm.PeriodsRegulation||2, nm = (gm.Rules||{}).PeriodName||""; return i+1 > reg && !/Set|Inning/i.test(nm) ? "OT"+(i+1-reg>1?i+1-reg:"") : i+1; };
+    h += `<table class="ls"><tr><th></th>${Array.from({length:n},(_,i)=>`<th>${lab(i)}</th>`).join("")}<th>T</th></tr>
+      <tr><td>${esc(short(L.n))}</td>${Array.from({length:n},(_,i)=>`<td>${vp[i]??""}</td>`).join("")}<td class="tot">${esc(vs)}</td></tr>
+      <tr><td>${esc(short(R.n))}</td>${Array.from({length:n},(_,i)=>`<td>${hp[i]??""}</td>`).join("")}<td class="tot">${esc(hs)}</td></tr></table>`;
+  }
+  return h;
+}
+const short = n => n.length > 14 ? n.split(" ").map(w=>w[0]).join("").toUpperCase() : n;
+
+function actions(g, d){
+  const a = [];
+  const liveNow = d && d.Game.HasStarted && !d.Game.IsComplete;
+  if (g.video) a.push(`<a class="${liveNow?"red":""}" href="${esc(g.video)}" target="_blank">▶ Watch${g.tv?" on "+esc(g.tv):""}</a>`);
+  if (d && d.Game.IsComplete && (d.Plays||[]).length > 20 && !(replay && replay.id === g.id)) a.push(`<button class="hot" onclick="startReplay()">● Replay it live</button>`);
+  if (g.story) a.push(`<a href="${esc(g.story)}" target="_blank">Recap</a>`);
+  if (g.tix && !g.res) a.push(`<a href="${esc(g.tix)}" target="_blank">Tickets</a>`);
+  a.push(`<button onclick="openTeam('${g.sp}')">Team page</button>`);
+  return `<div class="acts">${a.join("")}</div>`;
+}
+
+// roster lookup for headshots
+function rosterFind(sid, uni, name){
+  const R = ROSTERS[sid] || [];
+  const last = (name||"").split(/[.\s]/).filter(Boolean).pop()?.toUpperCase().replace(/[^A-Z]/g,"") || "";
+  const u = String(uni||"").replace(/^0+(?=\d)/,"");
+  const byLast = R.filter(p => (p.nm||"").toUpperCase().replace(/[^A-Z ]/g,"").split(" ").includes(last) || (p.nm||"").toUpperCase().replace(/[^A-Z]/g,"").endsWith(last));
+  return byLast.find(p => p.n === u) || (byLast.length === 1 ? byLast[0] : null) || null;
+}
+function nameFromBox(row){ return (row.Name||"").split(/\s+/).map(w => w.length > 2 ? w[0]+w.slice(1).toLowerCase() : w).join(" ").replace(/\bMc(\w)/g,(m,c)=>"Mc"+c.toUpperCase()); }
+
+function boxView(d, side, oside, g){
+  const t = gteam === "hc" ? side : oside;
+  const gm = d.Game;
+  let h = `<div class="seg">${[["hc","Catholic"],["opp",g.opp]].map(([k,n]) => `<button class="${gteam===k?"on":""}" onclick="gteam='${k}';drawGame()">${esc(n)}</button>`).join("")}</div>`;
+  const st = (d.Stats||{})[t];
+  if (!st || !st.PlayerGroups) return h + `<div class="note">No box score yet.</div>`;
+  const isHC = t === side;
+  const PREF = ["Players","Skaters","Goalies","Goalkeepers","Passing","Rushing","Receiving","Scoring","Tackling","Sacks","Interceptions","PassDefense"];
+  const rank = k => { const i = PREF.indexOf(k); return i < 0 ? 99 : i; };
+  for (const [gname, grp] of Object.entries(st.PlayerGroups).sort((a, b) => rank(a[0]) - rank(b[0]))) {
+    const rows = grp.Values || [];
+    if (!rows.length) continue;
+    let cols = Object.entries(grp.Key).filter(([k]) => !["Uni","Name","Position","PersonId","CurrentlyInGame"].includes(k));
+    const fi = cols.findIndex(([k]) => k === "Points");
+    if (fi > 0 && cols.some(([k]) => k === "Minutes")) { const [pt] = cols.splice(fi, 1); cols.splice(1, 0, pt); }
+    // highlight team-best in key columns
+    const best = {};
+    cols.forEach(([k]) => { const nums = rows.map(r => parseFloat(r[k])).filter(x => !isNaN(x)); if (nums.length > 2 && !/%|Percent|Minutes|Efficiency|PerMinute|GamesPlayed/i.test(k)) best[k] = Math.max(...nums); });
+    h += `<div class="box"><h4>${esc(grp.Title || gname)}</h4><table><tr><th class="p">${isHC?"Catholic":esc(g.opp)}</th>${cols.map(([,l]) => `<th>${esc(l)}</th>`).join("")}</tr>`;
+    const split = /^(mbb|wbb)$/.test(g.sp) && gname === "Players" && rows.length > 5;
+    rows.forEach((r, ri) => {
+      if (split && (ri === 0 || ri === 5)) h += `<tr class="grp"><td class="p">${ri === 0 ? "Starters" : "Bench"}</td><td colspan="${cols.length}"></td></tr>`;
+      const p = isHC ? rosterFind(g.sp, r.Uni, r.Name) : null;
+      const full = p ? p.nm : nameFromBox(r), parts = full.split(" ");
+      const nm = parts.length > 1 && full.length > 11 ? parts[0][0] + ". " + parts.slice(1).join(" ") : full;
+      const click = p ? `onclick="openPlayer('${g.sp}','${esc(p.nm).replace(/'/g,"\\'")}')"` : "";
+      h += `<tr><td class="p" ${click}>${p&&p.ph?`<img src="${esc(IMG(p.ph,60))}" alt="" loading="lazy">`:""}<span class="u">${esc(r.Uni)}</span>${esc(nm)}</td>${cols.map(([k]) => `<td class="${best[k]&&parseFloat(r[k])===best[k]&&best[k]>0?"hi":""}">${esc(r[k]??"")}</td>`).join("")}</tr>`;
+    });
+    h += `</table></div>`;
+  }
+  return h;
+}
+
+function teamView(d, side, oside){
+  const A = d.Stats?.[side]?.Totals, B = d.Stats?.[oside]?.Totals;
+  if (!A || !A.Values) return `<div class="note">No team stats yet.</div>`;
+  let h = `<div class="tb"><div class="tbr"><div class="l"><b>Catholic</b><b>${esc(openGame.opp)}</b></div></div>`;
+  for (const [k, lab] of Object.entries(A.Key)) {
+    const a = A.Values[k], b = B?.Values?.[k];
+    if (a == null || a === "" || /Last|Largest.*(Time|Scores)|Time$/i.test(k)) continue;
+    const full = (A.FullKey||{})[k] || lab;
+    const na = parseFloat(String(a).split("-")[0]), nb = parseFloat(String(b??"").split("-")[0]);
+    const bars = !isNaN(na) && !isNaN(nb) && na + nb > 0 ? `<div class="bars"><i class="hc" style="flex:${na}"></i><i style="flex:${nb}"></i></div>` : "";
+    h += `<div class="tbr"><div class="l"><b>${esc(a)}</b><span>${esc(full)}</span><b>${esc(b??"")}</b></div>${bars}</div>`;
+  }
+  return h + `</div>`;
+}
+
+function playsView(d, side, g, rp){
+  const gm = d.Game;
+  let plays = (d.Plays || []).slice();
+  if (rp) plays = plays.slice(0, rp.i);
+  if (!plays.length) return `<div class="note">${rp?"Tip-off…":"No plays yet."}</div>`;
+  const hc = side, color = t => t === hc ? "#ff5468" : t ? "#b8a4a8" : "transparent";
+  // running score through each play
+  let hs = 0, vs = 0;
+  const rows = plays.map(p => { if (p.Score) { hs = p.Score.HomeTeam; vs = p.Score.VisitingTeam; } return {p, hs, vs, scored: !!p.Score}; });
+  // newest first, grouped by period
+  rows.reverse();
+  const key = p => p.Id || (p.Period + "|" + p.ClockSeconds + "|" + p.Narrative);
+  const seenSet = rp ? null : seen[g.id];
+  if (!rp) seen[g.id] = new Set(plays.map(key));
+  let h = "", cur = null, openPer = false;
+  rows.forEach((r, i) => {
+    if (r.p.Period !== cur) { if (openPer) h += `</div>`; cur = r.p.Period; h += `<div class="pl"><div class="per">${esc(periodName(gm, cur))}</div>`; openPer = true; }
+    const hcScore = side === "HomeTeam" ? r.hs : r.vs, oScore = side === "HomeTeam" ? r.vs : r.hs;
+    h += `<div class="pp${r.scored?" score":""}${(rp&&i===0)||(seenSet&&!seenSet.has(key(r.p)))?" new":""}"><span class="bug" style="background:${color(r.p.Team)}"></span><span class="clk">${esc(pclock(r.p))}</span><span class="tx">${esc(r.p.Narrative||r.p.Action||"")}</span>${r.scored?`<span class="sc">${hcScore}-${oScore}</span>`:""}</div>`;
+  });
+  if (openPer) h += `</div>`;
+  return h;
+}
+
+const seen = {};   // game id -> play keys already shown, so new ones flash
+const LEAD_CATS = {mbb:["Points","Rebounds","Assists"], wbb:["Points","Rebounds","Assists"]};
+function headshot(pl, g){
+  if (pl.Photo) return pl.Photo;
+  if (pl.Team === hcSide(live[g.id].Game, g)) { const p = rosterFind(g.sp, pl.UniformNumber, pl.LastName); if (p && p.ph) return IMG(p.ph,100); }
+  return "";
+}
+function shotsOf(d){ return (d.Plays||[]).filter(p => p.Coordinate && (p.Coordinate.X || p.Coordinate.Y) && /GOOD|MISS/.test(p.Action) && p.Type !== "FT"); }
+function courtSVG(inner){
+  // full court in feet (94 x 50); feed coordinates are percent of length / width
+  const L = "#5a3a40", end = (x0, dir) => {
+    const hx = x0 + dir*5.25, cx = hx + dir*2.58;
+    return `<rect x="${dir>0?x0:x0-19}" y="19" width="19" height="12" fill="rgba(166,25,46,.13)" stroke="${L}"/>
+      <circle cx="${x0+dir*19}" cy="25" r="6" fill="none" stroke="${L}"/>
+      <path d="M${x0} 3H${cx}A22.15 22.15 0 0 ${dir>0?1:0} ${cx} 47H${x0}" fill="none" stroke="${L}"/>
+      <circle cx="${hx}" cy="25" r=".75" fill="none" stroke="#b8a4a8"/>`;
+  };
+  return `<svg viewBox="-1 -1 96 52"><rect x="0" y="0" width="94" height="50" rx="1" fill="#1a1012" stroke="${L}"/>
+    <line x1="47" y1="0" x2="47" y2="50" stroke="${L}"/><circle cx="47" cy="25" r="6" fill="none" stroke="${L}"/>
+    <image href="${HC_LOGO}" x="42.5" y="20.5" width="9" height="9" opacity=".55"/>
+    ${end(0,1)}${end(94,-1)}${inner}</svg>`;
+}
+function currentRun(d){
+  // points scored in a row by one team, from the end of the play list
+  const sc = (d.Plays||[]).filter(p => p.Score);
+  if (sc.length < 2) return null;
+  let team = null, pts = 0;
+  for (let i = sc.length - 1; i > 0; i--) {
+    const a = sc[i].Score, b = sc[i-1].Score;
+    const dh = a.HomeTeam - b.HomeTeam, dv = a.VisitingTeam - b.VisitingTeam;
+    const t = dh > 0 && dv <= 0 ? "HomeTeam" : dv > 0 && dh <= 0 ? "VisitingTeam" : null;
+    if (!t || (team && t !== team)) break;
+    team = t; pts += dh + dv;
+  }
+  return pts >= 6 ? {team, pts} : null;
+}
+function sumView(d, side, g){
+  const gm = d.Game, liveNow = gm.HasStarted && !gm.IsComplete;
+  const nm = t => t === side ? "Catholic" : g.opp;
+  const col = t => t === side ? "#ff5468" : "#d9d3e0";
+  let h = "";
+  const shots = /^(mbb|wbb)$/.test(g.sp) ? shotsOf(d) : [];
+  // live court: last play, current run
+  if (liveNow && /^(mbb|wbb)$/.test(g.sp)) {
+    const plays = (d.Plays||[]).filter(p => p.Type !== "SUBS");
+    const last = plays[plays.length - 1];
+    const spot = [...plays].reverse().slice(0, 3).find(p => p.Coordinate && (p.Coordinate.X || p.Coordinate.Y));
+    const dot = spot ? (() => { const x = spot.Coordinate.X*.94, y = spot.Coordinate.Y*.5, c = col(spot.Team);
+      return `<circle class="ping" cx="${x}" cy="${y}" r="1.4" fill="none" stroke="${c}" stroke-width=".5"/><circle cx="${x}" cy="${y}" r="1.4" fill="${c}"/>`; })() : "";
+    const run = currentRun(d);
+    h += `<div class="crt">${courtSVG(dot)}${last?`<div class="cap"><b>${esc(pclock(last))} ${esc(periodName(gm, last.Period))}</b>${esc(last.Narrative||"")}</div>`:""}
+      ${run?`<div class="run">${esc(nm(run.team))} on a ${run.pts}-0 run</div>`:""}</div>`;
+  }
+  // other sports: the latest few plays, so the tab is never empty mid-game
+  if (liveNow && !/^(mbb|wbb)$/.test(g.sp)) {
+    const pl = (d.Plays||[]).filter(p => p.Narrative).slice(-5).reverse();
+    if (pl.length) h += `<div class="ldrs"><h4>Latest</h4>${pl.map(p => `<div class="pp${p.Score?" score":""}"><span class="clk">${esc(pclock(p))}</span><span class="tx">${esc(p.Narrative)}</span></div>`).join("")}<button class="more" style="margin:6px 0" onclick="setGView('plays')">All plays ›</button></div>`;
+  }
+  // leaders with headshots, visiting team on the left like the header
+  const cats = LEAD_CATS[g.sp] || Object.keys((d.Leaders||{})[side] || {}).slice(0, 3);
+  const L = "VisitingTeam", R = "HomeTeam";
+  const one = (t, c, right) => {
+    const x = ((d.Leaders[t]||{})[c]||[])[0];
+    if (!x) return `<div></div>`;
+    const pl = x.Player, img = headshot(pl, g), ini = (pl.FirstName||"")[0] + (pl.LastName||"")[0];
+    const me = pl.Team === hcSide(d.Game, g) ? rosterFind(g.sp, pl.UniformNumber, pl.LastName) : null;
+    const click = me ? ` onclick="openPlayer('${g.sp}','${esc(me.nm).replace(/'/g,"\\'")}')" style="cursor:pointer"` : "";
+    return `<div class="lp${right?" r":""}"${click}><div class="hs" ${img?`style="background-image:url('${esc(img)}')"`:""}>${img?"":esc(ini)}</div><div class="v">${esc(x.Value)}</div><div class="nm">${esc((pl.FirstName||"")[0]+". "+(pl.LastName||""))}<br><span>#${esc(pl.UniformNumber)}</span></div></div>`;
+  };
+  const has = c => ["VisitingTeam","HomeTeam"].some(t => (((d.Leaders||{})[t]||{})[c]||[]).length);
+  const lrows = cats.filter(has).map(c => `<div class="lr">${one(L, c)}<div class="c">${esc(c)}</div>${one(R, c, true)}</div>`).join("");
+  if (lrows) h += `<div class="ldrs"><h4>Game leaders</h4>${lrows}</div>`;
+  // shot chart
+  if (shots.length) {
+    // teams switch ends at half, so put Catholic on the right and the opponent on the left
+    const pts = shots.map(p => { let x = p.Coordinate.X*.94, y = p.Coordinate.Y*.5; const c = col(p.Team);
+      if ((p.Team === side) !== (x > 47)) { x = 94 - x; y = 50 - y; }
+      return p.Action === "GOOD" ? `<circle cx="${x}" cy="${y}" r="1" fill="${c}"/>` : `<circle cx="${x}" cy="${y}" r=".8" fill="none" stroke="${c}" stroke-width=".4"/>`; }).join("");
+    const pct = t => { const a = shots.filter(p => p.Team === t), m = a.filter(p => p.Action === "GOOD").length; return a.length ? `${m}/${a.length}` : "0/0"; };
+    h += `<div class="crt"><h4>Shot chart</h4>${courtSVG(pts)}<div class="lg"><span><i style="background:#ff5468"></i>Catholic ${pct(side)}</span><span><i style="background:#d9d3e0"></i>${esc(short(g.opp))} ${pct(side==="HomeTeam"?"VisitingTeam":"HomeTeam")}</span><span><i style="border:1px solid var(--dim)"></i>Miss</span></div></div>`;
+  }
+  return h || `<div class="note">Summary fills in once the game starts.</div>`;
+}
+
+// ---------- replay (demo a finished game as if live) ----------
+function replayModel(d, rp){
+  const gm = d.Game, plays = (d.Plays||[]).slice(0, rp.i);
+  let hs = 0, vs = 0; const hp = [], vp = []; let per = 1, clk = -1, lastH = 0, lastV = 0;
+  plays.forEach(p => {
+    if (p.Period !== per) { per = p.Period; }
+    if (p.Score) {
+      const dh = p.Score.HomeTeam - lastH, dv = p.Score.VisitingTeam - lastV;
+      hp[per-1] = (hp[per-1]||0) + Math.max(0,dh); vp[per-1] = (vp[per-1]||0) + Math.max(0,dv);
+      lastH = p.Score.HomeTeam; lastV = p.Score.VisitingTeam; hs = lastH; vs = lastV;
+    }
+    if (p.ClockSeconds >= 0) clk = p.ClockSeconds;
+  });
+  for (let i = 0; i < per; i++) { hp[i] = hp[i]||0; vp[i] = vp[i]||0; }
+  const c = clock(clk);
+  return {hs, vs, hp, vp, st: periodName(gm, per) + (c ? " " + c : "")};
+}
+function startReplay(){
+  const d = live[openGame.id];
+  replay = {id: openGame.id, i: 0, speed: 1, n: d.Plays.length};
+  $("game").scrollTop = 0;
+  tickReplay();
+}
+function tickReplay(){
+  if (!replay) return;
+  replay.i++;
+  drawGame();
+  if (replay.i >= replay.n) { const r = replay; replay = null; toast("Final"); drawGame(); return; }
+  replay.t = setTimeout(tickReplay, 1400 / replay.speed);
+}
+function replaySpeed(){ if (!replay) return; replay.speed = replay.speed === 1 ? 5 : replay.speed === 5 ? 20 : 1; clearTimeout(replay.t); tickReplay(); }
+function stopReplay(redraw){ if (replay) { clearTimeout(replay.t); replay = null; } if (redraw) drawGame(); }
+
+// ---------- team page ----------
+let tview = "roster";
+async function openTeam(sid, fromRoute){
+  if (!SPORTS[sid]) return;
+  if (!fromRoute) { push("#t/" + sid); stack.push(1); }
+  stopReplay(); openGame = null;
+  show("team"); $("team").scrollTop = 0;
+  tview = "roster";   // rosters were hard to find; always open on them
+  drawTeam(sid);
+  if (LEAD[sid]) { await loadSeason(); if (location.hash === "#t/"+sid) drawTeam(sid); }
+}
+function drawTeam(sid){
+  const S = SPORTS[sid], R = ROSTERS[sid] || [];
+  let h = bar(S.title);
+  h += `<div class="inner"><div class="th"><img src="${HC_LOGO}" alt=""><div style="flex:1;min-width:0"><h2>${esc(S.title)}</h2><div class="rec">${record(sid)?esc(record(sid))+" · ":""}${R.length} athletes</div></div>${S.ig?`<a class="igb" href="https://instagram.com/${esc(S.ig)}" target="_blank">${IG_SVG}@${esc(S.ig)}</a>`:""}</div>`;
+  const views = [["roster","Roster"], ...(LEAD[sid]?[["leaders","Leaders"]]:[]), ["sched","Schedule"]];
+  h += `<div class="seg">${views.map(([k,n]) => `<button class="${tview===k?"on":""}" onclick="tview='${k}';drawTeam('${sid}')">${n}</button>`).join("")}</div>`;
+  if (tview === "roster") {
+    h += `<div class="rg">${R.map(p => `<div class="rp" onclick="openPlayer('${sid}','${esc(p.nm).replace(/'/g,"\\'")}')"><div class="im" style="background-image:url('${esc(IMG(p.ph,300))}')"></div>${p.n?`<span class="num">${esc(p.n)}</span>`:""}${p.ig?`<span class="ig">${IG_SVG}</span>`:""}<div class="inf"><b>${esc(p.nm)}</b><span>${esc([p.pos, yrShort(p.yr)].filter(Boolean).join(" · "))}</span></div></div>`).join("")}</div>`;
+  } else if (tview === "sched") {
+    const games = G.filter(g => g.sp === sid);
+    h += `<div class="pl sched">${games.map(g => {
+      const rs = g.res ? `<span class="wl ${g.res}">${g.res}</span>${g.us!=null&&g.us!==""?esc(g.us)+"-"+esc(g.them):""}` : esc(g.t||"");
+      return `<div class="srow" onclick="${S.h2h&&g.res!=="N"?`openGameId(${g.id})`:`openLink('${g.id}')`}"><span class="dt">${esc(new Date(g.d).toLocaleDateString("en-US",{month:"short",day:"numeric"}))}</span>${g.logo&&S.h2h?`<img src="${esc(g.logo)}" alt="" onerror="this.style.visibility='hidden'">`:""}<span class="o">${S.h2h?(g.ha==="A"?"at ":"vs "):""}${esc(g.opp)}${g.ex?' <span style="color:var(--dim);font-size:11px;font-weight:500">Exh.</span>':""}</span><span class="rs${g.res?"":" up"}">${rs}</span></div>`;
+    }).join("")}</div>`;
+  } else {
+    h += leadersView(sid);
+  }
+  $("team").innerHTML = h + `</div>`;
+}
+const yrShort = y => ({Freshman:"Fr.",Sophomore:"So.",Junior:"Jr.",Senior:"Sr.",Graduate:"Gr.","Graduate Student":"Gr.","Fifth Year":"5th","Redshirt Freshman":"R-Fr.","Redshirt Sophomore":"R-So.","Redshirt Junior":"R-Jr.","Redshirt Senior":"R-Sr."}[y] || y || "");
+
+// season totals per roster player
+function seasonFor(sid){
+  const S = SEASON && SEASON[sid]; if (!S) return null;
+  const R = ROSTERS[sid] || [], out = new Map();
+  for (const [key, games] of Object.entries(S.players)) {
+    const [uni, last] = key.split("|");
+    const p = rosterFind(sid, uni, last) || null;
+    const id = p ? p.nm : key;
+    const cur = out.get(id) || {p, key, games:{}};
+    Object.assign(cur.games, games);
+    out.set(id, cur);
+  }
+  return out;
+}
+const num = v => { const x = parseFloat(String(v).replace(/[^\d.\-]/g,"")); return isNaN(x) ? 0 : x; };
+function total(games, grp, col){ let s = 0, n = 0; for (const g of Object.values(games)) { if (g[grp] && g[grp][col] != null) { s += num(g[grp][col]); n++; } } return {s, n}; }
+function leadersView(sid){
+  const all = seasonFor(sid);
+  if (!all) return `<div class="note">Loading season stats…</div>`;
+  const L = LEAD[sid];
+  let h = `<div class="ldr">`;
+  L.forEach(([grp, col, lab, avg]) => {
+    let best = null;
+    all.forEach(v => { const t = total(v.games, grp, col); if (!t.n) return; const val = avg ? t.s / t.n : t.s; if (!best || val > best.val) best = {v, val, n:t.n}; });
+    if (!best) return;
+    const p = best.v.p, nm = p ? p.nm : best.v.key.split("|")[1];
+    h += `<div class="ld" onclick="${p?`openPlayer('${sid}','${esc(p.nm).replace(/'/g,"\\'")}')`:""}"><img src="${esc(p&&p.ph?IMG(p.ph,120):"")}" alt="" onerror="this.style.visibility='hidden'"><div><div class="k">${esc(lab)}</div><div class="v">${avg?best.val.toFixed(1):Math.round(best.val*10)/10}</div><div class="w">${esc(nm)}</div></div></div>`;
+  });
+  h += `</div>`;
+  // full season table on the main stat group
+  const grp = L[0][0], cols = L.filter(x => x[0] === grp);
+  const rows = [...all.values()].map(v => ({v, gp: Object.values(v.games).filter(g => g[grp]).length, t: cols.map(([, c, , a]) => { const t = total(v.games, grp, c); return a ? (t.n ? t.s/t.n : 0) : t.s; })})).filter(r => r.gp);
+  rows.sort((a, b) => b.t[0] - a.t[0]);
+  h += `<div class="box"><h4>Season · ${esc(SEASON[sid].keys[grp]?.t || grp)}</h4><table><tr><th class="p">Player</th><th>GP</th>${cols.map(c => `<th>${esc(c[2])}</th>`).join("")}</tr>`;
+  rows.forEach(r => { const p = r.v.p; h += `<tr><td class="p" ${p?`onclick="openPlayer('${sid}','${esc(p.nm).replace(/'/g,"\\'")}')"`:""}>${p&&p.ph?`<img src="${esc(IMG(p.ph,60))}" alt="" loading="lazy">`:""}${esc(p?p.nm:r.v.key.split("|")[1])}</td><td>${r.gp}</td>${r.t.map((x,i) => `<td>${cols[i][3]?x.toFixed(1):Math.round(x*10)/10}</td>`).join("")}</tr>`; });
+  h += `</table></div>`;
+  return h;
+}
+
+// ---------- player page ----------
+async function openPlayer(sid, name, fromRoute){
+  const p = (ROSTERS[sid]||[]).find(x => x.nm === name);
+  if (!p) return;
+  if (!fromRoute) { push(`#p/${sid}/${encodeURIComponent(name)}`); stack.push(1); }
+  stopReplay(); openGame = null;
+  show("player"); $("player").scrollTop = 0;
+  drawPlayer(sid, p);
+  if (LEAD[sid]) { await loadSeason(); drawPlayer(sid, p); }
+}
+function drawPlayer(sid, p){
+  const S = SPORTS[sid];
+  let h = bar(p.nm);
+  h += `<div class="inner"><div class="pv"><div class="im" style="background-image:url('${esc(IMG(p.ph,400))}')"></div><div style="min-width:0">${p.n?`<div class="nn">#${esc(p.n)}</div>`:""}<h2>${esc(p.nm)}</h2><div class="m">${esc(S.title)}<br>${esc([p.pos, p.yr].filter(Boolean).join(" · "))}<br>${esc([p.ht, p.wt].filter(Boolean).join(" · "))}</div></div></div>`;
+  if (p.ig) h += `<a class="igbig" href="https://instagram.com/${esc(p.ig)}" target="_blank">${IG_SVG}Follow @${esc(p.ig)}</a>`;
+  // season
+  const all = SEASON && seasonFor(sid), me = all && all.get(p.nm);
+  if (me && LEAD[sid]) {
+    const L = LEAD[sid].filter(([grp]) => Object.values(me.games).some(g => g[grp]));
+    const grp0 = L[0] && L[0][0];
+    const gp = grp0 ? Object.values(me.games).filter(g => g[grp0]).length : 0;
+    if (L.length) {
+      h += `<div class="sec"><span>2026-27 season</span><span>${gp} games</span></div><div class="tiles">` + L.slice(0,4).map(([grp,col,lab,avg]) => { const t = total(me.games, grp, col); return `<div class="tile"><b>${avg?(t.n?(t.s/t.n).toFixed(1):"0"):Math.round(t.s*10)/10}</b><span>${esc(lab)}</span></div>`; }).join("") + `</div>`;
+      // game log
+      const cols = LEAD[sid].filter(([grp]) => grp === grp0);
+      const games = G.filter(g => me.games[g.id] && me.games[g.id][grp0]);
+      h += `<div class="box"><h4>Game log</h4><table><tr><th class="p">Game</th>${cols.map(c => `<th>${esc({PPG:"PTS",RPG:"REB",APG:"AST"}[c[2]]||c[2])}</th>`).join("")}</tr>` +
+        games.slice().reverse().map(g => `<tr><td class="p" onclick="openGameId(${g.id})"><span class="u">${esc(fmtShort(g.d))}</span>${g.ha==="A"?"@":"vs"} ${esc(g.opp)} <span class="wl ${g.res}" style="font-size:11px">${esc(g.res||"")}</span></td>${cols.map(([grp,col]) => `<td>${esc(me.games[g.id][grp][col] ?? "")}</td>`).join("")}</tr>`).join("") + `</table></div>`;
+    }
+  }
+  const bio = [["Hometown", p.home], ["High school", p.hs], ["Previous school", p.prev], ["Class", p.yr], ["Position", p.pos], ["Height", p.ht]].filter(x => x[1]);
+  if (bio.length) h += `<div class="sec"><span>Bio</span></div><div class="bio">${bio.map(([k,v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join("")}</div>`;
+  if (p.url) h += `<div class="acts"><a href="${esc(p.url)}" target="_blank">Full bio on CatholicAthletics.com</a></div>`;
+  $("player").innerHTML = h + `</div>`;
+}
+
+boot().catch(e => { $("main").innerHTML = `<div class="empty">Couldn't load. Pull to refresh.</div>`; console.error(e); });
+</script>
+</body>
+</html>
