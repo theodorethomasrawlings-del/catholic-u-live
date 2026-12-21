@@ -118,12 +118,15 @@ def slim(g):
         "conf": g.get("is_conference"), "opp": opp.get("title") or opp.get("name"), "logo": absu(opp.get("image")),
         "tour": g.get("tournament") or None, "st": g.get("status"), "res": res.get("status"), "us": res.get("team_score"),
         "them": res.get("opponent_score"), "box": bool(res.get("boxscore")), "video": med.get("video"), "tv": med.get("tv"),
-        "stats": absu(med.get("stats")), "tix": med.get("tickets"), "story": absu((g.get("story") or {}).get("url")),
+        "stats": absu(med.get("stats")), "tix": med.get("tickets"), "aud": med.get("audio") or med.get("radio"), "story": absu((g.get("story") or {}).get("url")),
     }
     if ls and ls.get("periods"):
         out["ls"] = {"home": ls.get("this_team_is_home_team"), "p": ls.get("periods"), "h": ls.get("period_home_score"),
                      "a": ls.get("period_away_score"), "hn": ls.get("home_short_name"), "an": ls.get("away_short_name")}
     promo = " ".join(x or "" for x in [med.get("game_promotion_name"), (g.get("promotion") or {}).get("name"), opp.get("title"), opp.get("name")])
+    pn = (med.get("game_promotion_name") or "").strip()
+    if pn and g.get("location_indicator") == "H" and not re.search(r"exhib|club|course|field house|center|links|track|pool", pn, re.I):
+        out["promo"] = pn  # theme nights: Senior Night, Kids Day...
     if re.search(r"exhib", promo, re.I):
         out["ex"] = True  # doesn't count toward the record or season stats
     if res.get("prescore") or res.get("postscore"):
@@ -148,7 +151,7 @@ def from_v2(g):
         "result": ({"status": r.get("status"), "team_score": r.get("teamScore"), "opponent_score": r.get("opponentScore"),
                     "boxscore": bool(r.get("boxscore")), "prescore": r.get("prescoreInfo"), "postscore": r.get("postscoreInfo")}
                    if r.get("status") else {}),
-        "media": {"video": url(m.get("video")), "tv": m.get("tv"), "stats": url(m.get("stats")), "tickets": url(m.get("tickets")),
+        "media": {"video": url(m.get("video")), "tv": m.get("tv"), "stats": url(m.get("stats")), "tickets": url(m.get("tickets")), "audio": url(m.get("audio")),
                   "game_promotion_name": g.get("gamePromotionText")},
         "story": {"url": url(r.get("recap"))} if r.get("recap") else None,
         "sport": {"shortname": g["sport"]["shortname"], "title": g["sport"]["title"]},
@@ -362,12 +365,35 @@ def dump(name, obj):
         json.dump(obj, f, separators=(",", ":"))
 
 
+def build_news():
+    raw = jget(f"{SITE}/services/adaptive_components.ashx?type=stories&count=40&start=0&sport_id=0") or []
+    out = []
+    for x in raw:
+        sp = x.get("sport") or {}
+        out.append({k: v for k, v in {
+            "t": x.get("content_title") or x.get("title"),
+            "u": x.get("content_url") or absu(x.get("url")),
+            "img": x.get("content_image_url") or absu(x.get("image_source")),
+            "d": x.get("content_date") or x.get("date"),
+            "sp": sp.get("shortname"),
+            "spn": x.get("sport_display") or sp.get("title"),
+        }.items() if v})
+    return [n for n in out if n.get("t") and n.get("u")]
+
+
 def main():
     os.makedirs(ROOT, exist_ok=True)
     sports_api = jget(f"{SITE}/api/v2/Sports") or []
     sched, sports = build_schedule(sports_api)
     if len(sched) < 20:
         sys.exit(f"only {len(sched)} events came back; not overwriting data/")
+    try:
+        news = build_news()
+        with open(os.path.join(ROOT, "news.json"), "w") as f:
+            json.dump(news, f, separators=(",", ":"))
+        print(f"news: {len(news)} stories")
+    except Exception as e:
+        print("news failed:", e)
     print(f"schedule: {len(sched)} events, {len(sports)} sports")
     if "--no-season" not in sys.argv:
         dump("season.json", build_season(sched))
