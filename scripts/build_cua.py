@@ -235,12 +235,23 @@ def _txt(b, cls):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", m.group(1)))).strip()
 
 
+def own_li(b):
+    """Cut a chunk that starts just inside an <li> at that <li>'s own closing tag."""
+    depth = 1
+    for m in re.finditer(r"<li\b|</li\s*>", b, re.I):
+        depth += -1 if m.group(0).startswith("</") else 1
+        if depth == 0:
+            return b[:m.start()]
+    return b
+
+
 def roster_html(sid):
     """Parse /sports/{slug}/roster. Catholic has no roster API."""
     page = fetch(f"{SITE}/sports/{SLUG[sid]}/roster")
     pl = []
     for b in page.split('<li class="sidearm-roster-player"')[1:]:
         b = b.split('<li class="sidearm-roster-player"')[0]
+        b = own_li(b)  # the last player's chunk runs on into the coaches and the rest of the page
         url = re.search(r'data-player-url="([^"]+)"', b)
         nm = re.search(r'<h3>\s*<a[^>]*>([^<]+)</a>', b) or re.search(r'aria-label="([^"]+?) - View', b)
         if not nm:
